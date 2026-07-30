@@ -54,39 +54,13 @@ There are 2 options to run this with and without docker. If you are unsure I wou
 1. First download this file and edit the file to your preferences.
 
 ```
-wget 'https://raw.githubusercontent.com/Lukasdotcom/fantasy-manager/main/docker/docker-compose.yaml'
+wget 'https://git.lschaefer.xyz/lukasdotcom/fantasy-manager/raw/branch/main/docker/docker-compose.yaml'
 ```
 
 2. Then run this.
 
 ```
 docker-compose up
-```
-
-### Dockerless
-
-Required Tools:
-
-- [Nodejs](https://nodejs.org/en/download/) ≥ 18. v24.x is recommended, but all LTS node versions are supported.
-- [Git](https://git-scm.com/downloads)
-
-1. First clone this git repository
-
-```
-git clone -b stable https://github.com/lukasdotcom/fantasy-manager
-```
-
-2. Then copy the .env.sample file located in the docker folder. Edit the values like mentioned in the file and then put the contents into a file called .env.local in the root folder of the project
-3. Run the command below and the webserver will be exposed on port 3000
-
-```
-npm run start
-```
-
-4. To update this just run the command below in the git repository. Then stop the website and start it up again.
-
-```
-git pull
 ```
 
 ## Post-Installation

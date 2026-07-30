@@ -34,6 +34,13 @@ const options = {
         let result = null;
         unthrottledUsers.forEach((e) => {
           // Loops through every available user until the password is correct
+          console.log("e.password", e.password);
+          console.log("credentials.password", credentials.password);
+          console.log(
+            "compareSync",
+            compareSync(credentials.password, e.password),
+          );
+          console.log("finished", finished);
           if (!finished) {
             // Checks if the password is correct
             if (compareSync(credentials.password, e.password)) {

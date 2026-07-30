@@ -124,11 +124,11 @@ InferGetStaticPropsType<typeof getStaticProps>) {
       <p>
         {t("A modern open source Fantasy Manager. ")}
         <Link
-          href="https://github.com/Lukasdotcom/fantasy-manager"
+          href="https://git.lschaefer.xyz/lukasdotcom/fantasy-manager"
           rel="noopener noreferrer"
           target="_blank"
         >
-          {t("The source code is available on Github. ")}
+          {t("The source code is available here. ")}
         </Link>
         {t(
           "The goal of this site is to be the best place to play a Fantasy Manager with your friends and family. ",
@@ -173,7 +173,7 @@ InferGetStaticPropsType<typeof getStaticProps>) {
       </ol>
       <h2>{t("Community")}</h2>
       <Link
-        href="https://github.com/Lukasdotcom/fantasy-manager/discussions"
+        href="https://github.com/lukasdotcom/fantasy-manager/discussions"
         rel="noopener noreferrer"
         target="_blank"
       >
@@ -214,10 +214,10 @@ export const getStaticProps: GetStaticProps = async (context) => {
       version: string;
     }
     const data: data | undefined = await fetch(
-      "https://raw.githubusercontent.com/Lukasdotcom/fantasy-manager/stable/package.json",
+      "https://git.lschaefer.xyz/lukasdotcom/fantasy-manager/raw/branch/stable/package.json",
     ).then((res) => (res.ok ? res.json() : undefined));
     if (!data) {
-      console.log("Failed to get version data from Github.");
+      console.log("Failed to get version data from update server.");
       update = {
         type: "error",
         title: "Failure",
@@ -229,7 +229,7 @@ export const getStaticProps: GetStaticProps = async (context) => {
         type: "warning",
         title: "Out of Date",
         text: "New Update Available for more info Click Here",
-        link: `https://github.com/Lukasdotcom/fantasy-manager/releases/tag/${data.version}`,
+        link: `https://git.lschaefer.xyz/lukasdotcom/fantasy-manager/releases/tag/${data.version}`,
       };
     }
   }

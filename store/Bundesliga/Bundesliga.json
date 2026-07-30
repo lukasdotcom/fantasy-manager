@@ -3,9 +3,9 @@
   "version": "2.0.0",
   "description": "This is for the German Bundesliga. Note getting the Bearer is done by MITM network requests from the Bundesliga Fantasy App and then copying the bearer header value.",
   "files": [
-    "https://raw.githubusercontent.com/Lukasdotcom/fantasy-manager/main/store/Bundesliga/index.ts",
-    "https://raw.githubusercontent.com/Lukasdotcom/fantasy-manager/main/store/Bundesliga/clubs.d.ts",
-    "https://raw.githubusercontent.com/Lukasdotcom/fantasy-manager/main/store/Bundesliga/players.d.ts"
+    "https://git.lschaefer.xyz/lukasdotcom/fantasy-manager/raw/branch/main/store/Bundesliga/index.ts",
+    "https://git.lschaefer.xyz/lukasdotcom/fantasy-manager/raw/branch/main/store/Bundesliga/clubs.d.ts",
+    "https://git.lschaefer.xyz/lukasdotcom/fantasy-manager/raw/branch/main/store/Bundesliga/players.d.ts"
   ],
   "input": [
     {

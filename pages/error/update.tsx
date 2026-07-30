@@ -18,7 +18,7 @@ export default function Home() {
       <h2>{t("What is Wrong")}</h2>
       <p>
         {t(
-          "The server cannot contact Github to check if this is the latest version of the software. ",
+          "The server cannot contact update server to check if this is the latest version of the software. ",
         )}
       </p>
       <h2>{t("How to Fix")}</h2>
@@ -27,12 +27,12 @@ export default function Home() {
           "This error is not critical and just means that this website can not check if this is actually the latest version. ",
         )}
         <Link
-          href="https://github.com/Lukasdotcom/fantasy-manager/releases"
+          href="https://git.lschaefer.xyz/lukasdotcom/fantasy-manager/releases"
           rel="noopener noreferrer"
           target="_blank"
         >
           {t(
-            "You can manually check the github releases to see if this is the latest release. ",
+            "You can manually check the releases here to see if this is the latest release. ",
           )}
         </Link>
       </p>

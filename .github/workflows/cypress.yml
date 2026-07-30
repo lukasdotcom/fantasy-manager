@@ -15,7 +15,9 @@ permissions:
 
 jobs:
   cypress:
-    runs-on: ubuntu-latest
+    runs-on: selfhosted
+    container:
+      image: cypress/base
     env:
       NODE_ENV: test
       SQLITE:
@@ -25,12 +27,19 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
           persist-credentials: false
-      - name: Use Node.js
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          node-version: 24.x
-          cache: "npm"
+          path: ~/.npm
+          key: ${{ runner.os }}-node-fantasy-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-fantasy-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ github.workspace }}/.next/cache
+          key: ${{ runner.os }}-next-fantasy-${{ hashFiles('**/package-lock.json', 'pages/**', 'components/**') }}
+          restore-keys: |
+            ${{ runner.os }}-next-fantasy-
       # Installs packages
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-audit --no-fund
       # Tests the project with cypress
       - run: npm run start:test & npm run cypress

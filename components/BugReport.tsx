@@ -10,11 +10,11 @@ export default function BugReport() {
       <h2>{t("Reporting Bugs")}</h2>
       <p>
         <Link
-          href="https://github.com/Lukasdotcom/fantasy-manager/issues/new?assignees=&labels=&template=bug_report.md&title="
+          href="https://git.lschaefer.xyz/lukasdotcom/fantasy-manager/issues/new?assignees=&labels=&template=bug_report.md&title="
           rel="noopener noreferrer"
           target="_blank"
         >
-          {t("All bugs can be reported on Github. ")}
+          {t("All bugs can be reported here. ")}
         </Link>
         {t("These bugs are then fixed as quickly as possible. ")}
       </p>

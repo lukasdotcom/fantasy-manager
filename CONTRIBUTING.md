@@ -38,7 +38,7 @@ There are 2 ways to run the development enviroment [Native](#native) and [Docker
 1. Download this entire repository to your computer with
 
 ```bash
-git clone https://github.com/lukasdotcom/fantasy-manager
+git clone https://git.lschaefer.xyz/lukasdotcom/fantasy-manager
 ```
 
 2. [Install node v18 or greater](https://nodejs.org/en/) if you have not yet. To check you version run the command below which should give you some version number just make sure the major version is greater than or equal to 18. The recommended version is 20.

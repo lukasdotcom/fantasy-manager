@@ -27,7 +27,7 @@ async function compilePlugins() {
   const request =
     process.env.APP_ENV !== "test"
       ? await fetch(
-          "https://raw.githubusercontent.com/Lukasdotcom/fantasy-manager/main/store/default_store.json",
+          "https://git.lschaefer.xyz/lukasdotcom/fantasy-manager/raw/branch/main/store/default_store.json",
         ).catch((err) => {
           console.error("Could not get the default store:", err);
           return "error" as const; // Ensure type is 'error' literal
@@ -42,7 +42,7 @@ async function compilePlugins() {
         })
       : // Uses a fallback store if the request fails(this is also the testing store)
         [
-          "https://raw.githubusercontent.com/Lukasdotcom/fantasy-manager/main/store/Bundesliga_Testing/Bundesliga_Testing.json",
+          "https://git.lschaefer.xyz/lukasdotcom/fantasy-manager/raw/branch/main/store/Bundesliga_Testing/Bundesliga_Testing.json",
         ];
 
   // Installs all plugins that should be installed by default

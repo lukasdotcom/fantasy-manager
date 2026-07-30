@@ -9,44 +9,30 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: selfhosted
     env:
-      DOCKER_REGISTRY: docker.io
       DOCKER_IMAGE: lukasdotcom/fantasy-manager
-      DOCKER_TARGET_PLATFORM: linux/arm64,linux/amd64
     steps:
-      - name: Checkout the code
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
-        with:
-          persist-credentials: false
-      # https://github.com/docker/setup-qemu-action
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@96fe6ef7f33517b61c61be40b68a1882f3264fb8
-      # https://github.com/docker/setup-buildx-action
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5
-      - name: Prepare
-        if: success()
-        id: prepare
-        run: |
-          echo "docker_platform=${DOCKER_TARGET_PLATFORM}" >> $GITHUB_OUTPUT
-          echo "docker_image=${DOCKER_REGISTRY}/${DOCKER_IMAGE}" >> $GITHUB_OUTPUT
-          echo "version=${GITHUB_RUN_NUMBER}" >> $GITHUB_OUTPUT
-      - name: Login to Docker Hub
-        if: success()
-        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PAT }}
-      - name: Docker Login
-        if: success()
-        run: |
-          echo "${DOCKER_PAT}" | docker login ${DOCKER_REGISTRY} --username "${DOCKER_USERNAME}"
-      - name: Run Buildx (push image)
-        if: success()
-        run: |
-          docker buildx build --platform ${STEPS_PREPARE_OUTPUTS_DOCKER_PLATFORM} --tag ${STEPS_PREPARE_OUTPUTS_DOCKER_IMAGE}:latest --tag ${STEPS_PREPARE_OUTPUTS_DOCKER_IMAGE}:${GITHUB_EVENT_RELEASE_TAG_NAME} --tag ${STEPS_PREPARE_OUTPUTS_DOCKER_IMAGE}:1 --file ./Dockerfile --push .
+      - name: Trigger buildkit build
         env:
-          STEPS_PREPARE_OUTPUTS_DOCKER_PLATFORM: ${{ steps.prepare.outputs.docker_platform }}
-          STEPS_PREPARE_OUTPUTS_DOCKER_IMAGE: ${{ steps.prepare.outputs.docker_image }}
-          GITHUB_EVENT_RELEASE_TAG_NAME: ${{github.event.release.tag_name}}
+          BUILDKIT_TOKEN: ${{ secrets.BUILD }}
+          REGISTRY_PASSWORD: ${{ secrets.DOCKER }}
+        run: |
+          curl -sSN -D /tmp/buildkit-headers -o - \
+            -X POST "https://buildkit.lschaefer.xyz/build" \
+            -H "Content-Type: application/json" \
+            -d "{
+              \"token\": \"${BUILDKIT_TOKEN}\",
+              \"tags\": [
+                \"${DOCKER_IMAGE}:latest\",
+                \"${DOCKER_IMAGE}:1\",
+                \"${DOCKER_IMAGE}:${{ github.event.release.tag_name }}\"
+              ],
+              \"username\": \"lukasdotcom\",
+              \"password\": \"${REGISTRY_PASSWORD}\"
+            }"
+          HTTP_CODE=$(awk '/^HTTP\//{code=$2} END{print code}' /tmp/buildkit-headers)
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "buildkit returned HTTP $HTTP_CODE (expected 200)" >&2
+            exit 1
+          fi
