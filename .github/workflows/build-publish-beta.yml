@@ -21,6 +21,7 @@ jobs:
           BUILDKIT_TOKEN: ${{ secrets.BUILD }}
           REGISTRY_PASSWORD: ${{ secrets.DOCKER }}
         run: |
+          set -euo pipefail
           curl -sSN -D /tmp/buildkit-headers -o - \
             -X POST "https://buildkit.lschaefer.xyz/build" \
             -H "Content-Type: application/json" \
@@ -32,9 +33,13 @@ jobs:
               ],
               \"username\": \"lukasdotcom\",
               \"password\": \"${REGISTRY_PASSWORD}\"
-            }"
+            }" | tee /tmp/buildkit-body
           HTTP_CODE=$(awk '/^HTTP\//{code=$2} END{print code}' /tmp/buildkit-headers)
           if [ "$HTTP_CODE" != "200" ]; then
             echo "buildkit returned HTTP $HTTP_CODE (expected 200)" >&2
+            exit 1
+          fi
+          if grep -q '\[build-service\] ERROR: Command failed' /tmp/buildkit-body; then
+            echo "buildkit reported a command failure" >&2
             exit 1
           fi
