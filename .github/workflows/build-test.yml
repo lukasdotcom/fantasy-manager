@@ -13,18 +13,26 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  SHARE_DIR: /ci-share/${{ github.run_id }}-${{ github.run_attempt }}
+
 jobs:
-  build:
+  setup:
     runs-on: selfhosted
     container:
-      image: node:24-bookworm
+      image: cypress/base
+      options: -v tmp:/ci-share
     env:
       NODE_ENV: test
       SQLITE: test.db
+    outputs:
+      cypress-version: ${{ steps.cypress-version.outputs.version }}
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - id: cypress-version
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/cypress'].version")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
@@ -37,15 +45,85 @@ jobs:
           key: ${{ runner.os }}-next-fantasy-${{ hashFiles('**/package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-next-fantasy-
-      # Installs packages
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/Cypress
+          key: ${{ runner.os }}-cypress-${{ steps.cypress-version.outputs.version }}
       - run: npm ci --prefer-offline --no-audit --no-fund
-      # Makes sure the code is formatted correctly
-      - run: npm run pretty
-      # Runs tests
-      - run: npm run test:cli
-      # Runs eslint
-      - run: npm run lint
-      # Builds the project
       - run: npm run build
-      # Checks the db types
-      - run: npm run dbtypes:check
+      - name: Share node_modules and .next
+        run: |
+          mkdir -p "$SHARE_DIR"
+          cp -a node_modules .next "$SHARE_DIR/"
+
+  unit:
+    needs: setup
+    runs-on: selfhosted
+    container:
+      image: cypress/base
+      options: -v tmp:/ci-share
+    env:
+      NODE_ENV: test
+      SQLITE: test.db
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Restore node_modules
+        run: cp -a "$SHARE_DIR/node_modules" .
+      - name: Check code formatting with Prettier
+        id: pretty
+        continue-on-error: true
+        run: npm run pretty
+      - name: Run unit tests with Jest
+        id: test
+        continue-on-error: true
+        run: npm run test:cli
+      - name: Run ESLint for code quality
+        id: lint
+        continue-on-error: true
+        run: npm run lint
+      - name: Verify database types with Kysely codegen
+        id: dbtypes
+        continue-on-error: true
+        run: npm run dbtypes:check
+      - name: Fail if any unit check failed
+        if: >-
+          steps.pretty.outcome == 'failure' ||
+          steps.test.outcome == 'failure' ||
+          steps.lint.outcome == 'failure' ||
+          steps.dbtypes.outcome == 'failure'
+        run: exit 1
+
+  cypress:
+    needs: setup
+    runs-on: selfhosted
+    container:
+      image: cypress/base
+      options: -v tmp:/ci-share
+    env:
+      NODE_ENV: test
+      SQLITE: db.db
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/Cypress
+          key: ${{ runner.os }}-cypress-${{ needs.setup.outputs.cypress-version }}
+          fail-on-cache-miss: true
+      - name: Restore node_modules and .next
+        run: cp -a "$SHARE_DIR/node_modules" "$SHARE_DIR/.next" .
+      - run: npm run start:test:no-build & npm run cypress
+
+  cleanup:
+    needs: [unit, cypress]
+    if: always()
+    runs-on: selfhosted
+    container:
+      image: cypress/base
+      options: -v tmp:/ci-share
+    steps:
+      - name: Remove shared build output
+        run: rm -rf "$SHARE_DIR"
