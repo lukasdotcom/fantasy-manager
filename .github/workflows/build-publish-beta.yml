@@ -26,6 +26,7 @@ jobs:
             -H "Content-Type: application/json" \
             -d "{
               \"token\": \"${BUILDKIT_TOKEN}\",
+              \"commit\": \"${{ github.sha }}\",
               \"tags\": [
                 \"${DOCKER_IMAGE}:nightly\"
               ],
