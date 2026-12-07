@@ -2,6 +2,7 @@ import { createReadStream, existsSync, statSync } from "fs";
 import db from "#database";
 import { NextApiRequest, NextApiResponse } from "next";
 import { Readable } from "stream";
+import { pipeline } from "stream/promises";
 import { picturePath } from "#/scripts/pictures";
 export const config = {
   api: {
@@ -32,18 +33,25 @@ export default async function handler(
       return;
     }
     await fetch(picture.url)
-      .then((r) => {
+      .then(async (r) => {
+        // Use the fallback image if the picture server did not return a picture
+        if (!r.ok || r.body === null) {
+          throw new Error(`Failed to fetch picture: status ${r.status}`);
+        }
         // Note the following code is from https://stackoverflow.com/questions/74699607/how-to-pipe-to-next-js-13-api-response
+        // A failure mid-stream (upstream drops, client aborts) is ignored: the headers are already sent,
+        // so the fallback below cannot run, and an unhandled stream error would crash the server.
         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
         // @ts-ignore
-        Readable.fromWeb(r.body).pipe(res);
+        await pipeline(Readable.fromWeb(r.body), res).catch(() => undefined);
       })
-      .catch(() => {
+      .catch(async () => {
         const data = statSync("./public/playerFallback.png");
         const stream = createReadStream("./public/playerFallback.png");
         res.setHeader("Content-Length", data.size);
         res.writeHead(200);
-        stream.pipe(res);
+        // Ignore failures mid-stream (client aborts); an unhandled stream error would crash the server.
+        await pipeline(stream, res).catch(() => undefined);
       });
   } else {
     const filePath = picturePath(parseInt(String(req.query.id)));
@@ -56,6 +64,7 @@ export default async function handler(
     const stream = createReadStream(filePath);
     res.setHeader("Content-Length", data.size);
     res.writeHead(200);
-    stream.pipe(res);
+    // Ignore failures mid-stream (file removed, client aborts); an unhandled stream error would crash the server.
+    await pipeline(stream, res).catch(() => undefined);
   }
 }
