@@ -5,6 +5,7 @@ import {
   calcPredictionsPointsNow,
   calcStarredPoints,
   predictions_raw,
+  recalculateHistoricalPredictionPoints,
 } from "./calcPoints";
 import { describe } from "@jest/globals";
 import { Selectable } from "kysely";
@@ -188,5 +189,56 @@ describe("calcHistoricalPredictionPoints", () => {
       })
       .execute();
     expect(await calcHistoricalPredictionPoints(point_data)).toBe(10);
+  });
+});
+
+describe("recalculateHistoricalPredictionPoints", () => {
+  beforeEach(async () => {
+    await db.deleteFrom("leagueSettings").execute();
+    await db.deleteFrom("historicalClubs").execute();
+    await db.deleteFrom("historicalPredictions").execute();
+    await db.deleteFrom("leagueUsers").execute();
+    await db.deleteFrom("points").execute();
+    await db
+      .insertInto("leagueSettings")
+      .values({ leagueID: 1, league: "league", leagueName: "test" })
+      .execute();
+  });
+  it("updates the totals of every user, including the last one", async () => {
+    // No predictions exist, so every matchday recalculates to 0 and the
+    // stored 5 points per user have to be removed again.
+    for (const user of [1, 2, 3]) {
+      await db
+        .insertInto("leagueUsers")
+        .values({ user, leagueID: 1, money: 0, points: 5, predictionPoints: 5 })
+        .execute();
+      await db
+        .insertInto("points")
+        .values({
+          leagueID: 1,
+          user,
+          points: 5,
+          fantasyPoints: 0,
+          predictionPoints: 5,
+          time: 1,
+          matchday: 1,
+          money: 0,
+        })
+        .execute();
+    }
+    await recalculateHistoricalPredictionPoints(1);
+    const users = await db
+      .selectFrom("leagueUsers")
+      .selectAll()
+      .where("leagueID", "=", 1)
+      .orderBy("user", "asc")
+      .execute();
+    expect(users.map((u) => [u.user, u.points, u.predictionPoints])).toEqual([
+      [1, 0, 0],
+      [2, 0, 0],
+      [3, 0, 0],
+    ]);
+    const matchdays = await db.selectFrom("points").selectAll().execute();
+    expect(matchdays.every((m) => m.points === 0)).toBe(true);
   });
 });

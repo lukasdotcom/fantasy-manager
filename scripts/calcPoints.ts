@@ -609,3 +609,57 @@ export async function calcPointsLeague(leagueID_input: number) {
   );
   return;
 }
+
+/**
+ * Recalculates the historical prediction points of every matchday of a league
+ * and applies the resulting difference to the totals in leagueUsers.
+ */
+export async function recalculateHistoricalPredictionPoints(
+  league: number,
+): Promise<void> {
+  const matchdays = await db
+    .selectFrom("points")
+    .where("leagueID", "=", league)
+    .selectAll()
+    .orderBy("user", "asc")
+    .execute();
+  let curr_user = -1;
+  let curr_leagueID = -1;
+  let change_in_points = 0;
+  const writeUserTotal = () =>
+    db
+      .updateTable("leagueUsers")
+      .set((eb) => ({
+        points: eb("points", "+", change_in_points),
+        predictionPoints: eb("predictionPoints", "+", change_in_points),
+      }))
+      .where("leagueID", "=", curr_leagueID)
+      .where("user", "=", curr_user)
+      .execute();
+  for (const matchday of matchdays) {
+    if (curr_user !== matchday.user) {
+      if (curr_user !== -1) {
+        await writeUserTotal();
+      }
+      curr_user = matchday.user;
+      curr_leagueID = matchday.leagueID;
+      change_in_points = 0;
+    }
+    const points = await calcHistoricalPredictionPoints(matchday);
+    change_in_points += points - matchday.predictionPoints;
+    await db
+      .updateTable("points")
+      .set((eb) => ({
+        predictionPoints: points,
+        points: eb("points", "+", points - matchday.predictionPoints),
+      }))
+      .where("matchday", "=", matchday.matchday)
+      .where("leagueID", "=", matchday.leagueID)
+      .where("user", "=", matchday.user)
+      .execute();
+  }
+  // The last user is never followed by another user, so write it here
+  if (curr_user !== -1) {
+    await writeUserTotal();
+  }
+}

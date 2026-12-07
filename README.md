@@ -2,7 +2,7 @@
 
 ## Description
 
-This is meant to be an open source self hosted way to play a fantasy manager for some leagues. If you want to try this out use my hosted version which is located [here](https://fantasy.lschaefer.xyz)![](https://uptime.lschaefer.xyz/api/badge/15/uptime/720?label=30&labelSuffix=d). For any questions feel free to post a question in the discussions tab.
+This is meant to be an open source self hosted way to play a fantasy manager for some leagues. If you want to try this out use my hosted version which is located [here](https://fantasy.lschaefer.xyz)![](https://uptime.lschaefer.xyz/api/badge/15/uptime/720?label=30&labelSuffix=d). For any questions feel free to post a question in the discussions tab. If you are on Github this was migrated to [lukasdotcom/fantasy-manager](https://git.lschaefer.xyz/lukasdotcom/fantasy-manager) so please open prs and issues there.
 
 ## Features
 

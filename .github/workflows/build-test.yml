@@ -53,6 +53,7 @@ jobs:
       - run: npm run build
       - name: Share node_modules and .next
         run: |
+          rm -rf "$SHARE_DIR"
           mkdir -p "$SHARE_DIR"
           cp -a node_modules .next "$SHARE_DIR/"
 
